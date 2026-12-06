@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Tipos de usuario
+enum UserRole {
+  CLIENT
+  PROVIDER
+  ADMIN
+}
+
+// Tipos de mascotas
+enum PetType {
+  DOG
+  CAT
+  BIRD
+  OTHER
+}
+
+// Estados de las reservas
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+// Usuarios de VeteApp
+model User {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      UserRole @default(CLIENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  provider     Provider?
+  pets         Pet[]
+  reservations Reservation[]
+}
+
+// Información adicional de los proveedores
+model Provider {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  businessName String
+  description  String?
+  address      String?
+  city         String?
+  latitude     Float?
+  longitude    Float?
+  rating       Float    @default(0)
+  approved     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id])
+  services     Service[]
+  reservations Reservation[]
+}
+
+// Mascotas registradas por los clientes
+model Pet {
+  id           String    @id @default(cuid())
+  userId       String
+  name         String
+  type         PetType
+  breed        String?
+  birthDate    DateTime?
+  weight       Float?
+  photoUrl     String?
+  observations String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  reservations Reservation[]
+}
+
+// Catálogo de servicios ofrecidos
+model Service {
+  id          String   @id @default(cuid())
+  providerId  String
+  name        String
+  category    String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  duration    Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  provider     Provider      @relation(fields: [providerId], references: [id])
+  reservations Reservation[]
+}
+
+// Reservas de los clientes
+model Reservation {
+  id         String            @id @default(cuid())
+  userId     String
+  petId      String
+  providerId String
+  serviceId  String
+  date       DateTime
+  status     ReservationStatus @default(PENDING)
+  price      Decimal           @db.Decimal(10, 2)
+  notes      String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id])
+  pet      Pet      @relation(fields: [petId], references: [id])
+  provider Provider @relation(fields: [providerId], references: [id])
+  service  Service  @relation(fields: [serviceId], references: [id])
+}
